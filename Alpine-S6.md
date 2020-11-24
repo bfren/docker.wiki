@@ -66,8 +66,8 @@ After the permissions are set, the scripts in `cont-init.d` are run.  Here you m
 For example, in the [ClamAV](https://github.com/bencgreen/docker-clamav) the following two scripts run in this stage:
 
 ```bash
-$ /etc/cont-init.d/10-initial # downloads the latest virus definitions
-$ /etc/cont-inid.d/11-updater # registers the freshclam update daemon to run
+/etc/cont-init.d/10-initial # downloads the latest virus definitions
+/etc/cont-inid.d/11-updater # registers the freshclam update daemon
 ```
 
 Notice that in this example the files begin `10-` and `11-`.  My rule of thumb is that the first image uses 0-based files.  Then the next uses 1-based files, then 2-based, etc.  This allows you to ensure that the base permissions and configuration is done first.
@@ -97,7 +97,7 @@ In your main service directory, I suggest also including a `finish` file:
 s6-svscanctl -t /var/run/s6/services
 ```
 
-This is also from the `cron` service of this image.  What this does is tell S6 to close down all the services gracefully when this one quits, and stop the image.  You don't have to do this, but it's good practice to ensure a safe closedown of your container services when one of them crashes.
+This is also from the `cron` service of this image.  What this does is tell S6 to close down all the services gracefully when this one quits, and stop the container.  You don't have to do this, but it's good practice to ensure a safe closedown of your container services when one of them crashes.
 
 It means you probably want to set `restart` to `unless-stopped` instead of always, or you could end up with a never-ending loop of a container starting, crashing, restarting, crashing, etc.
 
@@ -134,6 +134,7 @@ It's pretty obvious how frequently they run!  An example of this method can be f
 If you want more control over your cron tasks you can create a normal crontab file:
 
 ```bash
+$ cat /etc/crontabs/root
 0 */8 * * * db-backup > /dev/null 2>&1
 ```
 
@@ -148,3 +149,9 @@ This is part of the `/etc/crontabs/root` file from the [MariaDB](https://github.
 0       3       *       *       6       run-parts /etc/periodic/weekly
 0       5       1       *       *       run-parts /etc/periodic/monthly
 ```
+
+## Have fun...
+
+And that's it!  There isn't much more to it - if you want to dive deeper into S6 then I suggest you read their documentation.
+
+And I hope you find the bcg Docker ecosystem useful!
