@@ -1,0 +1,1 @@
+This is the base image for the ecosystem, containing [Alpine Linux](https://github.com/alpinelinux/docker-alpine) installed with the [S6 Overlay](https://github.com/just-containers/s6-overlay).  Simple instructions can be found here - otherwise see their documentation for additional support.
