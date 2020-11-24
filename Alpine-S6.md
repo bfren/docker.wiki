@@ -80,7 +80,6 @@ Here is the `run` file from the `cron` service of this image:
 
 ```bash
 #!/bin/sh
-echo " - starting cron service"
 /usr/sbin/crond -f
 ```
 
