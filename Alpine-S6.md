@@ -1,1 +1,150 @@
-This is the base image for the ecosystem, containing [Alpine Linux](https://github.com/alpinelinux/docker-alpine) installed with the [S6 Overlay](https://github.com/just-containers/s6-overlay).  Simple instructions can be found here - otherwise see their documentation for additional support.
+# Alpine S6
+
+[Docker Alpine](https://github.com/alpinelinux/docker-alpine) is a tiny distribution of Linux designed specifically for use in containers.
+
+The [S6 Overlay](https://github.com/just-containers/s6-overlay) is a version of the S6 supervisor which has various useful features for containers and managing services.
+
+## Contents
+
+- [Packages](#packages)
+- [Layout](#layout)
+  - [S6 Startup](#s6-startup)
+  - [Permissions](#permissions)
+  - [Services](#services)
+  - [Container Environment](#container-environment)
+- [Cron](#cron)
+
+## Packages
+
+The image comes with the S6 Overlay and all its dependencies, and `tzdata`, which means you can at `TZ=Europe/London` (etc) as an environment variable to set the timezone of the container.
+
+As well as the standard repositories, the edge repos are tagged with `@edgemain` and `@edgecomm`.  This means you can, for example, do `apk add curl@edgemain` or `apk add php7@edgecomm` to add the latest versions of packages.
+
+## Layout
+
+The most important concept in the S6 Overlay is the `overlay` directory, which is copied from the source over the top of the image.
+
+So, for example, the `edge` repositories are adding via the `overlay/etc/apk/repositories` file, which is copied into the image by the command `COPY ./overlay /` in  `Dockerfile`.
+
+You can add any files you want to the image this way.
+
+### S6 Startup
+
+Every time the container starts, the S6 Overlay runs the same series of scripts.  These allow you to ensure that there is a consistent environment for your service.
+
+The sequence is as follows (all should be contained within the `overlay` directory):
+
+- `/etc/fix-attrs.d/` - set required [permissions](#permissions)
+- `/etc/cont-init.d/` - run [initialisation](#initialisation) scripts
+- `/etc/services.d/` - register the [services](#services) you want to be supervised
+
+The S6 Overlay does more before and after all this - additional information can be found in their documentation.  This is where the bulk of your work should be, however.
+
+### Permissions
+
+For me, permissions are one the most powerful and most frustrating features of Linux.  These are set by adding files to `/overlay/etc/fix-attrs.d`.  Good practice is to prefix these files with a number so you have control over the order in which they are loaded.  For example:
+
+```bash
+# fix-attrs.d/00-bin
+/usr/local/bin/healthcheck false root:root 0500 0500
+
+# fix-attrs.d/01-user
+/etc/user true www:www 0644 0755
+```
+
+- First we have the absolute path to the file (or directory) to set permissions for
+- Next we have `true` or `false` whether or not to recurse (obviously meaningless for a file)
+- Then we have the owner of the file or directory
+- Finally we have the permissions, first `fmode` (file permissions) and then `dmode` (directory permissions).  I find the [chmod calculator](https://chmod-calculator.com) extremely useful for generating these!
+
+You can have as many of these as you wish - I suggest grouping them by directory or type rather than having one big file full of them.
+
+### Initialisation
+
+After the permissions are set, the scripts in `cont-init.d` are run.  Here you might want to run installation routines, create configuration files, etc.
+
+For example, in the [ClamAV](https://github.com/bencgreen/docker-clamav) the following two scripts run in this stage:
+
+```bash
+$ /etc/cont-init.d/10-initial # downloads the latest virus definitions
+$ /etc/cont-inid.d/11-updater # registers the freshclam update daemon to run
+```
+
+Notice that in this example the files begin `10-` and `11-`.  My rule of thumb is that the first image uses 0-based files.  Then the next uses 1-based files, then 2-based, etc.  This allows you to ensure that the base permissions and configuration is done first.
+
+### Services
+
+All the services you want to be managed by S6 go in `/etc/services.d/`.  The name of the next directory will be the name of the service, e.g. `cron`.  Within that the minimum you need is a file named `run`, which contains the script necessary to start your service.
+
+Here is the `run` file from the `cron` service of this image:
+
+```bash
+#!/bin/sh
+echo " - starting cron service"
+/usr/sbin/crond -f
+```
+
+As you can see, it does have to be complex!  The trick with this particular example is the `-f` flag which tells the cron daemon to run in the foreground.  If it ran in the background, S6 wouldn't be able to supervise it.
+
+You can have as many services as you want - however the main point of Docker is to separate services into their own 'contained' environments.  Therefore I try to keep the discipline of one 'main' service, and only adding 'supporting' services beyond that.
+
+So, for example, in the [Nginx](https://github.com/bencgreen/docker-nginx) image, the main service is nginx itself, but there are also two services to manage logging.
+
+In your main service directory, I suggest also including a `finish` file:
+
+```bash
+#!/bin/sh
+s6-svscanctl -t /var/run/s6/services
+```
+
+This is also from the `cron` service of this image.  What this does is tell S6 to close down all the services gracefully when this one quits, and stop the image.  You don't have to do this, but it's good practice to ensure a safe closedown of your container services when one of them crashes.
+
+It means you probably want to set `restart` to `unless-stopped` instead of always, or you could end up with a never-ending loop of a container starting, crashing, restarting, crashing, etc.
+
+### Container Environment
+
+One of the most useful tricks when using S6 is to make use of the following directive to import all environment variables into the current script:
+
+```bash
+#!/usr/bin/with-contenv sh
+freshclam -d -c ${FRESHCLAM_PER_DAY}
+```
+
+This is an example from the [ClamAV](https://github.com/bencgreen/docker-clamav) image (in fact it is the contents of the `11-updater` file we looked at [earlier](#initialisation)).  One of that image's environment variables is `FRESHCLAM_PER_DAY` which allows you to define how many times a day you want `freshclam` to run.
+
+You do not get Docker's environment variables in scripts by default however, so you need to use the S6 helper function `with-contenv` (with container environment).  Then you can access all the environment variables you want.
+
+## Cron
+
+This image contains only one service: `cron`.  If you want to add scripts or executables to the cron you have two options.
+
+### Option 1: `/etc/periodic/`
+
+The simplest way to add tasks to the cron in Alpine Linux is to place an executable file in one of the directories under `/etc/periodic/` (remember to set the executable attribute in `fit-attrs.d`):
+
+```bash
+$ ls /etc/periodic/
+15min    daily    hourly    monthly    weekly
+```
+
+It's pretty obvious how frequently they run!  An example of this method can be found in the [Nginx PHP](https://github.com/bencgreen/docker-nginx-php) image.
+
+### Option 2: `/etc/crontabs/root`
+
+If you want more control over your cron tasks you can create a normal crontab file:
+
+```bash
+0 */8 * * * db-backup > /dev/null 2>&1
+```
+
+This is part of the `/etc/crontabs/root` file from the [MariaDB](https://github.com/bencgreen/docker-mariadb) image.  However, if you do this, remember you will be overriding the default file when your `/overlay` is copied over the image files, so you need to include the default directives if you don't want to break the cron further down the line:
+
+```bash
+# do daily/weekly/monthly maintenance
+# min   hour    day     month   weekday command
+*/15    *       *       *       *       run-parts /etc/periodic/15min
+0       *       *       *       *       run-parts /etc/periodic/hourly
+0       2       *       *       *       run-parts /etc/periodic/daily
+0       3       *       *       6       run-parts /etc/periodic/weekly
+0       5       1       *       *       run-parts /etc/periodic/monthly
+```
