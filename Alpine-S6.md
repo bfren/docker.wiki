@@ -24,7 +24,7 @@ As well as the standard repositories, the edge repos are tagged with `@edgemain`
 
 The most important concept in these images is the `/overlay/` directory, which is copied from the source over the top of the image.  You can use whatever structure you like within that.
 
-So, for example, the `edge` repositories are added via the `/overlay/etc/apk/repositories` file, which is copied into the image by the command `COPY ./overlay/ /` in the `Dockerfile`.
+So, for example, the `edge` repositories are added via the `/overlay/etc/apk/repositories` file, which is copied over the top of the base image filesystem by the `Dockerfile` command `COPY ./overlay /`.
 
 You can add any files you want to the image this way.
 
