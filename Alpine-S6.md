@@ -16,15 +16,15 @@ The [S6 Overlay](https://github.com/just-containers/s6-overlay) is a version of 
 
 ## Packages
 
-The image comes with the S6 Overlay and all its dependencies, and `tzdata`, which means you can at `TZ=Europe/London` (etc) as an environment variable to set the timezone of the container.
+The image comes with the S6 Overlay and all its dependencies, and `tzdata`, which means you can set `TZ=Europe/London` (etc) as an environment variable to set the timezone of the container.
 
-As well as the standard repositories, the edge repos are tagged with `@edgemain` and `@edgecomm`.  This means you can, for example, do `apk add curl@edgemain` or `apk add php7@edgecomm` to add the latest versions of packages.
+As well as the standard repositories, the edge repos are tagged with `@edgemain` and `@edgecomm`.  This means you can, for example, do `apk add curl@edgemain` or `apk add php7@edgecomm` to add the edge versions of packages.
 
 ## Layout
 
-The most important concept in the S6 Overlay is the `overlay` directory, which is copied from the source over the top of the image.
+The most important concept in these images is the `/overlay/` directory, which is copied from the source over the top of the image.  You can use whatever structure you like within that.
 
-So, for example, the `edge` repositories are adding via the `overlay/etc/apk/repositories` file, which is copied into the image by the command `COPY ./overlay /` in  `Dockerfile`.
+So, for example, the `edge` repositories are added via the `/overlay/etc/apk/repositories` file, which is copied into the image by the command `COPY ./overlay/ /` in the `Dockerfile`.
 
 You can add any files you want to the image this way.
 
@@ -32,17 +32,17 @@ You can add any files you want to the image this way.
 
 Every time the container starts, the S6 Overlay runs the same series of scripts.  These allow you to ensure that there is a consistent environment for your service.
 
-The sequence is as follows (all should be contained within the `overlay` directory):
+The sequence is as follows (all should be contained within the `/overlay/` directory):
 
-- `/etc/fix-attrs.d/` - set required [permissions](#permissions)
-- `/etc/cont-init.d/` - run [initialisation](#initialisation) scripts
-- `/etc/services.d/` - register the [services](#services) you want to be supervised
+1. `/etc/fix-attrs.d/` - set required [permissions](#permissions)
+2. `/etc/cont-init.d/` - run [initialisation](#initialisation) scripts
+3. `/etc/services.d/` - register the [services](#services) you want to be supervised
 
-The S6 Overlay does more before and after all this - additional information can be found in their documentation.  This is where the bulk of your work should be, however.
+The S6 Overlay does more before and after all this - additional information can be found in their documentation.  These three folders are where you will most often hook into the container processes.
 
 ### Permissions
 
-For me, permissions are one the most powerful and most frustrating features of Linux.  These are set by adding files to `/overlay/etc/fix-attrs.d`.  Good practice is to prefix these files with a number so you have control over the order in which they are loaded.  For example:
+For me, permissions are one the most powerful and most frustrating features of Linux.  These are set by adding files to `/overlay/etc/fix-attrs.d/`.  Good practice is to prefix these files with a number so you have control over the order in which they are loaded.  For example:
 
 ```bash
 # fix-attrs.d/00-bin
@@ -52,16 +52,16 @@ For me, permissions are one the most powerful and most frustrating features of L
 /etc/user true www:www 0644 0755
 ```
 
-- First we have the absolute path to the file (or directory) to set permissions for
+- First we have the absolute path to the file or directory to set permissions for
 - Next we have `true` or `false` whether or not to recurse (obviously meaningless for a file)
 - Then we have the owner of the file or directory
-- Finally we have the permissions, first `fmode` (file permissions) and then `dmode` (directory permissions).  I find the [chmod calculator](https://chmod-calculator.com) extremely useful for generating these!
+- Finally we have the permissions, first `fmode` (file permissions) and then `dmode` (directory permissions).  I find the [chmod calculator](https://chmod-calculator.com) extremely useful for generating these.
 
 You can have as many of these as you wish - I suggest grouping them by directory or type rather than having one big file full of them.
 
 ### Initialisation
 
-After the permissions are set, the scripts in `cont-init.d` are run.  Here you might want to run installation routines, create configuration files, etc.
+After the permissions are set, the scripts in `/etc/cont-init.d/` are run.  Here you might want to run installation routines, create configuration files, etc.
 
 For example, in the [ClamAV](https://github.com/bencgreen/docker-clamav) the following two scripts run in this stage:
 
@@ -71,6 +71,8 @@ For example, in the [ClamAV](https://github.com/bencgreen/docker-clamav) the fol
 ```
 
 Notice that in this example the files begin `10-` and `11-`.  My rule of thumb is that the first image uses 0-based files.  Then the next uses 1-based files, then 2-based, etc.  This allows you to ensure that the base permissions and configuration is done first.
+
+(It does mean there can't be more than ten initialisation scripts per image, but frankly if there are more we need to ask the question, is the image trying to do too much?  A key principle of Docker is that an image should do one thing.)
 
 ### Services
 
@@ -89,6 +91,8 @@ You can have as many services as you want - however the main point of Docker is 
 
 So, for example, in the [Nginx](https://github.com/bencgreen/docker-nginx) image, the main service is nginx itself, but there are also two services to manage logging.
 
+Note that service directories are not given a number prefix - they will run in any order.  S6 does have ways of making a service wait for another service to start, but it's complex and very fiddly.  Plus, if something needs to happen before your service starts, it should probably go in `/etc/cont-init.d/` instead.
+
 In your main service directory, I suggest also including a `finish` file:
 
 ```bash
@@ -96,9 +100,9 @@ In your main service directory, I suggest also including a `finish` file:
 s6-svscanctl -t /var/run/s6/services
 ```
 
-This is also from the `cron` service of this image.  What this does is tell S6 to close down all the services gracefully when this one quits, and stop the container.  You don't have to do this, but it's good practice to ensure a safe closedown of your container services when one of them crashes.
+This is also from the `cron` service of this image, but you'll see it in the main service directory of all the bcg images.  What this does is tell S6 to close down all the services gracefully when this one quits, and then stop the container.  You don't have to do this, but it's good practice to ensure a safe closedown of your container services when one of them crashes.
 
-It means you probably want to set `restart` to `unless-stopped` instead of always, or you could end up with a never-ending loop of a container starting, crashing, restarting, crashing, etc.
+It means you may want to set `restart` to `unless-stopped` instead of always, or you could end up with a never-ending loop of a container starting, crashing, restarting, crashing, etc.
 
 ### Container Environment
 
@@ -119,7 +123,7 @@ This image contains only one service: `cron`.  If you want to add scripts or exe
 
 ### Option 1: `/etc/periodic/`
 
-The simplest way to add tasks to the cron in Alpine Linux is to place an executable file in one of the directories under `/etc/periodic/` (remember to set the executable attribute in `fit-attrs.d`):
+The simplest way to add tasks to the cron in Alpine Linux is to place an executable file in one of the directories under `/etc/periodic/` (remember to set the executable attribute in `/etc/fix-attrs.d/`):
 
 ```bash
 $ ls /etc/periodic/
@@ -133,11 +137,11 @@ It's pretty obvious how frequently they run!  An example of this method can be f
 If you want more control over your cron tasks you can create a normal crontab file:
 
 ```bash
-$ cat /etc/crontabs/root
+$ head -n 1 /etc/crontabs/root
 0 */8 * * * db-backup > /dev/null 2>&1
 ```
 
-This is part of the `/etc/crontabs/root` file from the [MariaDB](https://github.com/bencgreen/docker-mariadb) image.  However, if you do this, remember you will be overriding the default file when your `/overlay` is copied over the image files, so you need to include the default directives if you don't want to break the cron further down the line:
+This is part of the `/etc/crontabs/root` file from the [MariaDB](https://github.com/bencgreen/docker-mariadb) image.  However, if you do this, remember you will be overriding the default file when your `/overlay/` is copied over the image files, so you need to include the default directives if you don't want to break the cron further down the line:
 
 ```bash
 # do daily/weekly/monthly maintenance

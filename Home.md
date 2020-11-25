@@ -1,5 +1,7 @@
 # bcg Docker Ecosystem
 
+All these instructions assume a working knowledge of Docker, including Docker Compose.
+
 ## Base Images
 
 ### [Alpine S6](alpine-s6) - [source](https://github.com/bencgreen/docker-alpine-s6)
