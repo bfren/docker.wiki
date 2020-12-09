@@ -16,7 +16,7 @@ The [S6 Overlay](https://github.com/just-containers/s6-overlay) is a version of 
 
 ## Packages
 
-The image comes with the S6 Overlay and all its dependencies, and `tzdata`, which means you can set `TZ=Europe/London` (etc) as an environment variable to set the timezone of the container.
+The image comes with the S6 Overlay and all its dependencies.  If you need to build it with a different timezone to the default (`Europe/London`), you can do so by setting the `TZ` ARG, or by installing the `tzdata` package.
 
 As well as the standard repositories, the edge repos are tagged with `@edgemain` and `@edgecomm`.  This means you can, for example, do `apk add curl@edgemain` or `apk add php7@edgecomm` to add the edge versions of packages.
 
@@ -153,7 +153,7 @@ This is part of the `/etc/crontabs/root` file from the [MariaDB](https://github.
 0       5       1       *       *       run-parts /etc/periodic/monthly
 ```
 
-## Have fun...
+## Have fun!
 
 And that's it!  There isn't much more to it - if you want to dive deeper into S6 then I suggest you read their documentation.
 
