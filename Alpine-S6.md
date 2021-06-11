@@ -100,7 +100,7 @@ In your main service directory, I suggest also including a `finish` file:
 s6-svscanctl -t /var/run/s6/services
 ```
 
-This is also from the `cron` service of this image, but you'll see it in the main service directory of all the bcg images.  What this does is tell S6 to close down all the services gracefully when this one quits, and then stop the container.  You don't have to do this, but it's good practice to ensure a safe closedown of your container services when one of them crashes.
+This is also from the `cron` service of this image, but you'll see it in the main service directory of all the bfren images.  What this does is tell S6 to close down all the services gracefully when this one quits, and then stop the container.  You don't have to do this, but it's good practice to ensure a safe closedown of your container services when one of them crashes.
 
 It means you may want to set `restart` to `unless-stopped` instead of always, or you could end up with a never-ending loop of a container starting, crashing, restarting, crashing, etc.
 
@@ -157,4 +157,4 @@ This is part of the `/etc/crontabs/root` file from the [MariaDB](https://github.
 
 And that's it!  There isn't much more to it - if you want to dive deeper into S6 then I suggest you read their documentation.
 
-And I hope you find the bcg Docker ecosystem useful!
+And I hope you find the bfren Docker ecosystem useful!

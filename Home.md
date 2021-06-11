@@ -1,4 +1,4 @@
-# bcg Docker Ecosystem
+# bfren Docker Ecosystem
 
 All these instructions assume a working knowledge of Docker, including Docker Compose.
 
