@@ -86,11 +86,11 @@ version: "3.8"
 
 services:
   proxy:
-    image: bcgdesign/nginx-proxy
+    image: bfren/nginx-proxy
     container_name: proxy
     restart: unless-stopped
     environment:
-      - LETS_ENCRYPT_EMAIL=test@example.com # replace this with yours!
+      - PROXY_LETS_ENCRYPT_EMAIL=test@example.com # replace this with yours!
     volumes:
       - ./ssl:/ssl
       - ./sites:/sites
@@ -103,7 +103,7 @@ networks:
       name: proxy-net
 ```
 
-There are more environment variables available - for example `LETS_ENCRYPT_LIVE` which will actually return certificates - by default the image will use the staging server, and I recommend doing this until your configuration is working, or you might hit rate limits and end up not being able to get your certificates.
+There are more environment variables available - for example `PROXY_LETS_ENCRYPT_LIVE` which will actually return certificates - by default the image will use the staging server, and I recommend doing this until your configuration is working, or you might hit rate limits and end up not being able to get your certificates.
 
 ### 5. Starting up
 
