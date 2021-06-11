@@ -63,7 +63,7 @@ You can have as many of these as you wish - I suggest grouping them by directory
 
 After the permissions are set, the scripts in `/etc/cont-init.d/` are run.  Here you might want to run installation routines, create configuration files, etc.
 
-For example, in the [ClamAV](https://github.com/bencgreen/docker-clamav) the following two scripts run in this stage:
+For example, in the [ClamAV](https://github.com/bfren/docker-clamav) the following two scripts run in this stage:
 
 ```bash
 /etc/cont-init.d/10-initial # downloads the latest virus definitions
@@ -89,7 +89,7 @@ As you can see, it does have to be complex!  The trick with this particular exam
 
 You can have as many services as you want - however the main point of Docker is to separate services into their own 'contained' environments.  Therefore I try to keep the discipline of one 'main' service, and only adding 'supporting' services beyond that.
 
-So, for example, in the [Nginx](https://github.com/bencgreen/docker-nginx) image, the main service is nginx itself, but there are also two services to manage logging.
+So, for example, in the [Nginx](https://github.com/bfren/docker-nginx) image, the main service is nginx itself, but there are also two services to manage logging.
 
 Note that service directories are not given a number prefix - they will run in any order.  S6 does have ways of making a service wait for another service to start, but it's complex and very fiddly.  Plus, if something needs to happen before your service starts, it should probably go in `/etc/cont-init.d/` instead.
 
@@ -113,7 +113,7 @@ One of the most useful tricks when using S6 is to make use of the following dire
 freshclam -d -c ${FRESHCLAM_PER_DAY}
 ```
 
-This is an example from the [ClamAV](https://github.com/bencgreen/docker-clamav) image (in fact it is the contents of the `11-updater` file we looked at [earlier](#initialisation)).  One of that image's environment variables is `FRESHCLAM_PER_DAY` which allows you to define how many times a day you want `freshclam` to run.
+This is an example from the [ClamAV](https://github.com/bfren/docker-clamav) image (in fact it is the contents of the `11-updater` file we looked at [earlier](#initialisation)).  One of that image's environment variables is `FRESHCLAM_PER_DAY` which allows you to define how many times a day you want `freshclam` to run.
 
 You do not get Docker's environment variables in scripts by default however, so you need to use the S6 helper function `with-contenv` (with container environment).  Then you can access all the environment variables you want.
 
@@ -130,7 +130,7 @@ $ ls /etc/periodic/
 15min    daily    hourly    monthly    weekly
 ```
 
-It's pretty obvious how frequently they run!  An example of this method can be found in the [Nginx PHP](https://github.com/bencgreen/docker-nginx-php) image.
+It's pretty obvious how frequently they run!  An example of this method can be found in the [Nginx PHP](https://github.com/bfren/docker-nginx-php) image.
 
 ### Option 2: `/etc/crontabs/root`
 
@@ -141,7 +141,7 @@ $ head -n 1 /etc/crontabs/root
 0 */8 * * * db-backup > /dev/null 2>&1
 ```
 
-This is part of the `/etc/crontabs/root` file from the [MariaDB](https://github.com/bencgreen/docker-mariadb) image.  However, if you do this, remember you will be overriding the default file when your `/overlay/` is copied over the image files, so you need to include the default directives if you don't want to break the cron further down the line:
+This is part of the `/etc/crontabs/root` file from the [MariaDB](https://github.com/bfren/docker-mariadb) image.  However, if you do this, remember you will be overriding the default file when your `/overlay/` is copied over the image files, so you need to include the default directives if you don't want to break the cron further down the line:
 
 ```bash
 # do daily/weekly/monthly maintenance

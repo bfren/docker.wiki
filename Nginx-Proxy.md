@@ -108,5 +108,3 @@ There are more environment variables available - for example `LETS_ENCRYPT_LIVE`
 ### 5. Starting up
 
 Now you are ready to start: run `docker-compose up -d && docker logs -f proxy`.  This command will pull the image, run it in detached mode, and then immediately load and follow the docker log so you can see what's going on.
-
-
