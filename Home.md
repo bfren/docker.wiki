@@ -38,6 +38,10 @@ The most advanced of the images so far, this is a fully-automated (yet also full
 
 ## Application Images
 
+### [FreeScout](freescout) - [source](https://github.com/bfren/docker-freescout)
+
+Based on the Nginx PHP image, this comes with the latest version of [FreeScout](https://freescout.net).  All PHP dependencies come pre-installed.
+
 ### [WordPress](wordpress) - [source](https://github.com/bfren/docker-wordpress)
 
-Based on the Nginx PHP image, this automatically installs the latest version of WordPress for the specified locale.  All PHP dependencies come pre-installed.
+Based on the Nginx PHP image, this automatically installs the latest version of [WordPress](https://wordpress.org) for the specified locale.  All PHP dependencies come pre-installed.
