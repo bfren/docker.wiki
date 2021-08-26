@@ -9,4 +9,5 @@
 &nbsp; &nbsp; &nbsp; └ [WebDAV](nginx-webdav)<br>
 └ [Redis](redis)<br>
 └ Applications<br>
+&nbsp; &nbsp;└ [FreeScout](freescout)<br>
 &nbsp; &nbsp;└ [WordPress](wordpress)<br>
